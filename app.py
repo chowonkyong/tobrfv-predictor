@@ -8,6 +8,7 @@ Cohort:        520 sequence-verified complete genomes; clusters C1-C16 at
 import csv
 import io
 import json
+import os
 
 import streamlit as st
 
@@ -36,9 +37,33 @@ with st.sidebar:
         "of geographic origin or introduction route."
     )
 
-text = st.text_area("Paste FASTA sequence(s)", height=220,
+EXAMPLES = {}
+_example_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "examples", "example_sequences.fasta")
+if os.path.exists(_example_path):
+    _name, _seq = None, []
+    with open(_example_path) as fh:
+        for line in fh:
+            line = line.strip()
+            if line.startswith(">"):
+                if _name:
+                    EXAMPLES[_name] = "".join(_seq)
+                _name, _seq = line[1:], []
+            elif line:
+                _seq.append(line)
+    if _name:
+        EXAMPLES[_name] = "".join(_seq)
+
+example = st.selectbox(
+    "Load an example (cohort genome)", ["(none)"] + list(EXAMPLES),
+)
+default = ""
+if example != "(none)":
+    default = f">{example}\n{EXAMPLES[example]}"
+
+uploaded = st.file_uploader("Upload a FASTA file", type=["fasta", "fa", "txt"])
+text = st.text_area("Or paste FASTA sequence(s)", value=default, height=220,
                     placeholder=">new_isolate\nATG...")
-uploaded = st.file_uploader("Or upload a FASTA file", type=["fasta", "fa", "txt"])
 if uploaded is not None:
     text = uploaded.read().decode("utf-8", "ignore")
 
